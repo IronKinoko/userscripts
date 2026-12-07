@@ -13,25 +13,25 @@ router({
 })
 
 function main() {
-  patchDownloadLinks()
-
-  const observer = new MutationObserver(() => patchDownloadLinks())
-  observer.observe(document.body, { childList: true, subtree: true })
+  document.addEventListener('click', handleDownloadClick, true)
 }
 
-function patchDownloadLinks() {
-  const links = document.querySelectorAll<HTMLAnchorElement>(
-    'a[href]:not([data-gh-accelerated])'
-  )
+function handleDownloadClick(event: MouseEvent) {
+  if (!event.altKey || !(event.target instanceof Element)) return
 
-  links.forEach((link) => {
-    const href = link.getAttribute('href') || ''
-    link.setAttribute('data-gh-accelerated', 'true')
+  const link = event.target.closest<HTMLAnchorElement>('a[href]')
+  const href = link?.getAttribute('href')
+  if (!link || !href) return
 
-    // GitHub 下载链接常为相对路径，需先转为绝对地址再匹配
-    const absoluteHref = new URL(href, location.origin).href
-    if (!ACCELERATE_PATTERN.test(absoluteHref)) return
+  // GitHub 下载链接常为相对路径，需先转为绝对地址再匹配
+  const absoluteHref = new URL(href, location.origin).href
+  if (!ACCELERATE_PATTERN.test(absoluteHref)) return
 
-    link.setAttribute('href', PROXY_PREFIX + absoluteHref)
-  })
+  const proxyHref = PROXY_PREFIX + absoluteHref
+  link.setAttribute('href', proxyHref)
+  window.setTimeout(() => {
+    if (link.getAttribute('href') === proxyHref) {
+      link.setAttribute('href', href)
+    }
+  }, 0)
 }
