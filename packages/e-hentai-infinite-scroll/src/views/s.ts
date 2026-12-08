@@ -313,6 +313,7 @@ async function setupInfiniteScroll() {
     const container = galleryImage.container
     $('#i3').append(container)
   })
+  setupImageWidthResizer()
 
   await sleep()
   $('.k-img-item')
@@ -458,6 +459,74 @@ interface PageMeta {
     idxInPage: number
     sourceUrl: string
   }[]
+}
+
+function setupImageWidthResizer() {
+  const imageList = document.querySelector<HTMLElement>('#i3')
+  const gallery = document.querySelector<HTMLElement>('#i1')
+  if (!imageList || !gallery) return
+
+  const handle = document.createElement('div')
+  handle.className = 'i3-resize-handle'
+  handle.setAttribute('role', 'separator')
+  handle.setAttribute('aria-orientation', 'vertical')
+  handle.setAttribute('aria-label', 'Resize gallery width')
+  handle.title = 'Drag to resize gallery width'
+  imageList.append(handle)
+
+  const minWidth = 320
+  const maxWidth = Math.min(2560, window.innerWidth)
+  let isDragging = false
+  let width = gallery.getBoundingClientRect().width
+
+  const updateWidth = (clientX: number) => {
+    const galleryLeft = gallery.getBoundingClientRect().left
+    width = Math.min(maxWidth, Math.max(minWidth, clientX - galleryLeft))
+    gallery.style.setProperty('width', `${width}px`, 'important')
+    gallery.style.setProperty('max-width', '100%', 'important')
+    handle.setAttribute('aria-valuenow', `${Math.round(width)}`)
+  }
+
+  const stopDragging = () => {
+    if (!isDragging) return
+    isDragging = false
+    handle.classList.remove('is-dragging')
+    document.body.style.removeProperty('user-select')
+    document.body.style.removeProperty('cursor')
+    window.removeEventListener('pointermove', onPointerMove)
+    window.removeEventListener('pointerup', stopDragging)
+    window.removeEventListener('pointercancel', stopDragging)
+  }
+
+  const onPointerMove = (event: PointerEvent) => {
+    if (!isDragging) return
+    updateWidth(event.clientX)
+  }
+
+  handle.addEventListener('pointerdown', (event: PointerEvent) => {
+    if (event.button !== 0) return
+    event.preventDefault()
+    isDragging = true
+    handle.classList.add('is-dragging')
+    document.body.style.setProperty('user-select', 'none')
+    document.body.style.setProperty('cursor', 'col-resize')
+    updateWidth(event.clientX)
+    window.addEventListener('pointermove', onPointerMove)
+    window.addEventListener('pointerup', stopDragging)
+    window.addEventListener('pointercancel', stopDragging)
+  })
+
+  handle.addEventListener('keydown', (event: KeyboardEvent) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+    event.preventDefault()
+    const delta = event.key === 'ArrowRight' ? 20 : -20
+    updateWidth(gallery.getBoundingClientRect().left + width + delta)
+  })
+
+  handle.tabIndex = 0
+  handle.setAttribute('aria-valuemin', `${minWidth}`)
+  handle.setAttribute('aria-valuemax', `${maxWidth}`)
+  handle.setAttribute('aria-valuenow', `${Math.round(width)}`)
 }
 
 const getGalleryPageMeta = memoize(async function getGalleryPageMeta(

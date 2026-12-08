@@ -69,6 +69,40 @@
       max-width: 1280px !important;
       width: 100% !important;
     }
+
+    #i3 {
+      position: relative;
+    }
+
+    .i3-resize-handle {
+      position: absolute;
+      z-index: 10;
+      top: 0;
+      right: -7px;
+      width: 14px;
+      height: 100%;
+      cursor: col-resize;
+      touch-action: none;
+
+      &::after {
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 5px;
+        height: 100%;
+        content: '';
+        background: rgba(139, 200, 255, 0.32);
+        opacity: 0;
+        transition: opacity 0.15s ease;
+        pointer-events: none;
+      }
+
+      &:hover::after,
+      &.is-dragging::after {
+        opacity: 1;
+      }
+    }
+
     .auto-load-item {
       position: relative;
       width: 100%;
